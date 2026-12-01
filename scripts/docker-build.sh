@@ -39,7 +39,17 @@ _extra_env=()
 [ -n "${ARCH:-}" ] && _extra_env+=(-e ARCH)
 [ -n "${SISO_REAPI_ADDRESS:-}" ] && _extra_env+=(-e SISO_REAPI_ADDRESS)
 [ -n "${SISO_REAPI_INSTANCE:-}" ] && _extra_env+=(-e SISO_REAPI_INSTANCE)
+[ -n "${SISO_LIMITS:-}" ] && _extra_env+=(-e SISO_LIMITS)
 [ -n "${HELIUM_PGO_INSTRUMENT:-}" ] && _extra_env+=(-e HELIUM_PGO_INSTRUMENT)
+
+# the client certificate for remote execution is a file on the host
+_rbe_mounts=()
+for rbe_env_name in $(env | grep ^RBE_ | cut -d= -f1); do
+    _extra_env+=(-e "$rbe_env_name")
+done
+for rbe_file in "${RBE_tls_client_auth_cert:-}" "${RBE_tls_client_auth_key:-}"; do
+    [ -n "$rbe_file" ] && _rbe_mounts+=(-v "$rbe_file:$rbe_file:ro")
+done
 
 for sccache_env_name in $(env | grep ^SCCACHE_ | cut -d= -f1); do
     _extra_env+=(-e "$sccache_env_name")
@@ -62,6 +72,7 @@ cd "${_base_dir}" && docker run --rm -i \
     -u "${_user_uidgid}" \
     -v "${_base_dir}:/repo" \
     "${_gha_mount[@]}" \
+    "${_rbe_mounts[@]}" \
     "${_extra_env[@]}" "${_image}" bash "${_entrypoint}" "$@"
 
 _build_end=$(date)
