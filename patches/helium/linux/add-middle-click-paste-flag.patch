@@ -1,6 +1,6 @@
 --- a/chrome/browser/helium_flag_choices.h
 +++ b/chrome/browser/helium_flag_choices.h
-@@ -51,6 +51,9 @@ constexpr const char kHeliumNativeFrameM
+@@ -54,6 +54,9 @@ constexpr const char kHeliumNativeFrameM
      "helium-native-frame-materials";
  constexpr const char kHeliumHidePageActionsCommandLine[] =
      "helium-hide-page-actions";
@@ -12,7 +12,7 @@
  #endif /* CHROME_BROWSER_HELIUM_FLAG_CHOICES_H_ */
 --- a/chrome/browser/helium_flag_entries.h
 +++ b/chrome/browser/helium_flag_entries.h
-@@ -101,4 +101,7 @@
+@@ -109,4 +109,7 @@
       "tabs by dragging them. Helium flag.",
       kOsDesktop, FEATURE_VALUE_TYPE(tabs::kTabStripUnification)},
      // platform
