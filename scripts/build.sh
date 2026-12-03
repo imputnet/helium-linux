@@ -25,6 +25,7 @@ helium_substitution
 helium_apply_translations
 helium_version
 helium_resources
+fetch_pgo_profile "$with_pgo"
 write_gn_args
 gn_gen
 build

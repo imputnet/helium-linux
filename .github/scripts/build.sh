@@ -20,6 +20,7 @@ if [ "$_prepare_only" = true ]; then
     helium_apply_translations
     helium_version
     helium_resources
+    fetch_pgo_profile true
     write_gn_args
     gn_gen
 else
