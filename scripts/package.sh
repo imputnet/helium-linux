@@ -28,25 +28,7 @@ _update_info="gh-releases-zsync|imputnet|helium-linux|latest|$_app_name-*-$_arch
 _tarball_name="${_release_name}_linux"
 _tarball_dir="$_release_dir/$_tarball_name"
 
-_files="helium
-chrome_100_percent.pak
-chrome_200_percent.pak
-helium_crashpad_handler
-chromedriver
-hyphen-data
-icudtl.dat
-libEGL.so
-libGLESv2.so
-libqt5_shim.so
-libqt6_shim.so
-libvk_swiftshader.so
-libvulkan.so.1
-product_logo_256.png
-resources.pak
-v8_context_snapshot.bin
-vk_swiftshader_icd.json
-xdg-mime
-xdg-settings"
+_files="$(cat "$_root_dir/package/runtime-files.txt")"
 
 echo "copying release files and creating $_tarball_name.tar.xz"
 
