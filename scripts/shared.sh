@@ -87,8 +87,11 @@ apply_domsub() {
 }
 
 helium_substitution() {
-    python3 "$_main_repo/utils/name_substitution.py" --sub \
-        -t "$_src_dir" --backup-path "$_namesubs_cache"
+    if [ ! -f "${_src_dir}/.namesub.stamp" ]; then
+        python3 "$_main_repo/utils/name_substitution.py" --sub \
+            -t "$_src_dir" --backup-path "$_namesubs_cache"
+        touch "${_src_dir}/.namesub.stamp"
+    fi
 }
 
 helium_apply_translations() {
@@ -96,10 +99,13 @@ helium_apply_translations() {
 }
 
 helium_version() {
-    python3 "$_main_repo/utils/helium_version.py" \
-        --tree "$_main_repo" \
-        --platform-tree "$_root_dir" \
-        --chromium-tree "$_src_dir"
+    if [ ! -f "${_src_dir}/.version.stamp" ]; then
+        python3 "$_main_repo/utils/helium_version.py" \
+            --tree "$_main_repo" \
+            --platform-tree "$_root_dir" \
+            --chromium-tree "$_src_dir"
+        touch "${_src_dir}/.version.stamp"
+    fi
 }
 
 helium_resources() {
