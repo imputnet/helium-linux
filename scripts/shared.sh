@@ -32,6 +32,7 @@ setup_paths() {
 
     _subs_cache="${_build_dir}/subs.tar.gz"
     _namesubs_cache="${_build_dir}/namesubs.tar"
+    _pgo_profile="chrome/build/pgo_profiles/helium.profdata"
 
     mkdir -p "${_dl_cache}"
 }
@@ -106,6 +107,23 @@ helium_resources() {
     python3 "$_main_repo/utils/replace_resources.py" "$_main_repo/resources/helium_resources.txt" "$_main_repo/resources" "$_src_dir"
 }
 
+fetch_pgo_profile() {
+    local with_pgo="${1:-false}"
+    local arch="$_build_arch"
+
+    rm -f "${_src_dir}/${_pgo_profile}"
+    if [ "$with_pgo" != true ]; then
+        return 0
+    fi
+
+    if [ "$arch" = x64 ]; then
+        arch=x86_64
+    fi
+
+    python3 "${_main_repo}/utils/pgo_profile.py" \
+        --id "linux-${arch}" -o "${_src_dir}/${_pgo_profile}"
+}
+
 write_gn_args() {
     mkdir -p "${_out_dir}"
 
@@ -114,6 +132,8 @@ write_gn_args() {
 
     if [ -n "${HELIUM_PGO_INSTRUMENT:-}" ]; then
         tee -a "${_out_dir}/args.gn" < "${_main_repo}/devutils/pgo/instrument.gn"
+    elif [ -f "${_src_dir}/${_pgo_profile}" ]; then
+        echo "pgo_data_path = \"//${_pgo_profile}\"" | tee -a "${_out_dir}/args.gn"
     elif [ "$_has_pgo" != true ]; then
         echo "chrome_pgo_phase = 0" | tee -a "${_out_dir}/args.gn"
     fi
