@@ -112,8 +112,9 @@ write_gn_args() {
     cat "${_main_repo}/flags.gn" "${_root_dir}/flags.linux.gn" | tee "${_out_dir}/args.gn"
     echo "target_cpu = \"$_build_arch\"" | tee -a "${_out_dir}/args.gn"
 
-    # Official builds default to PGO; Chromium only ships an x64 Linux profile.
-    if [ "$_has_pgo" != true ]; then
+    if [ -n "${HELIUM_PGO_INSTRUMENT:-}" ]; then
+        tee -a "${_out_dir}/args.gn" < "${_main_repo}/devutils/pgo/instrument.gn"
+    elif [ "$_has_pgo" != true ]; then
         echo "chrome_pgo_phase = 0" | tee -a "${_out_dir}/args.gn"
     fi
 

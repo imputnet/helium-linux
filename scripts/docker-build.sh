@@ -39,6 +39,7 @@ _extra_env=()
 [ -n "${ARCH:-}" ] && _extra_env+=(-e ARCH)
 [ -n "${SISO_REAPI_ADDRESS:-}" ] && _extra_env+=(-e SISO_REAPI_ADDRESS)
 [ -n "${SISO_REAPI_INSTANCE:-}" ] && _extra_env+=(-e SISO_REAPI_INSTANCE)
+[ -n "${HELIUM_PGO_INSTRUMENT:-}" ] && _extra_env+=(-e HELIUM_PGO_INSTRUMENT)
 
 for sccache_env_name in $(env | grep ^SCCACHE_ | cut -d= -f1); do
     _extra_env+=(-e "$sccache_env_name")
