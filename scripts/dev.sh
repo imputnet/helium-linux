@@ -15,8 +15,8 @@ unset _dev_dir
 setup_environment
 
 source "$_main_repo/devutils/set_quilt_vars.sh"
-export QUILT_PATCHES="$_root_dir/patches"
-export QUILT_SERIES="$QUILT_PATCHES/series.merged"
+export QUILT_PATCHES="$_main_repo/patches"
+export QUILT_SERIES="$QUILT_PATCHES/series"
 alias quilt='quilt --quiltrc -'
 
 ___helium_setup_gn() {
@@ -29,6 +29,14 @@ ___helium_info_pull() {
 
     mkdir -p "$_src_dir/out/Default"
     cd "$_src_dir"
+}
+
+___helium_mount() {
+    python3 "$_main_repo/utils/mount.py" mount --symlink "$_src_dir"
+}
+
+___helium_add() {
+    python3 "$_main_repo/utils/new_source.py" "$_src_dir" "$@"
 }
 
 ___helium_setup() {
@@ -53,9 +61,8 @@ ___helium_setup() {
     helium_resources
     ___helium_setup_gn
 
-    ___helium_patches_op merge
-
     helium_version
+    ___helium_mount
 
     cd "$_src_dir"
     quilt push -a --refresh
@@ -64,7 +71,6 @@ ___helium_setup() {
 }
 
 ___helium_reset() {
-    ___helium_patches_op unmerge || true
     rm -f "$_subs_cache"
     rm -f "$_namesubs_cache"
 
@@ -164,7 +170,7 @@ ___helium_wt_can_reflink() {
 }
 
 ___helium_wt_new() {
-    local copy=false name dest
+    local copy=false name dest dir
     if [ "${1:-}" = --copy ]; then
         copy=true
         shift
@@ -172,8 +178,8 @@ ___helium_wt_new() {
 
     name=${1:?usage: he wt new [--copy] <name>}
     dest=$(___helium_wt_path "$name")
-    if [ ! -f "$_root_dir/patches/series.merged" ] || [ ! -d "$_src_dir/.pc" ]; then
-        echo "$_src_dir must be set up with merged patches applied" >&2
+    if [ ! -d "$_src_dir/.pc" ]; then
+        echo "$_src_dir must be set up with patches applied" >&2
         return 1
     fi
 
@@ -193,13 +199,16 @@ ___helium_wt_new() {
     git -C "$_root_dir" worktree add -b "$name" "$dest" HEAD
     git -C "$_main_repo" worktree add -b "$name" "$dest/helium-chromium" HEAD
 
-    git -C "$_root_dir" diff --binary HEAD -- . ":!patches" ":!helium-chromium" \
+    git -C "$_root_dir" diff --binary HEAD -- . ":!helium-chromium" \
         | git -C "$dest" apply --allow-empty
-    git -C "$_main_repo" diff --binary HEAD -- . ":!patches" \
+    git -C "$_main_repo" diff --binary HEAD -- . ":!patches" ":!chromium" \
         | git -C "$dest/helium-chromium" apply --allow-empty
 
-    rm -rf "$dest/patches"
-    cp -a --reflink=auto "$_root_dir/patches" "$dest/patches"
+    # copy patches and chromium/ whole, they may hold uncommitted and new files
+    for dir in patches chromium; do
+        rm -rf "$dest/helium-chromium/$dir"
+        cp -a --reflink=auto "$_main_repo/$dir" "$dest/helium-chromium/$dir"
+    done
 
     mkdir -p "$dest/build"
     ln -s "$_dl_cache" "$dest/build/download_cache"
@@ -208,7 +217,7 @@ ___helium_wt_new() {
         [ ! -f "$f" ] || cp -a --reflink=auto "$f" "$dest/build/"
     done
 
-    printf '%s\n' "$dest/patches" > "$dest/build/src/.pc/.quilt_patches"
+    printf '%s\n' "$dest/helium-chromium/patches" > "$dest/build/src/.pc/.quilt_patches"
     (cd "$dest" && . scripts/dev.sh && gn_gen)
 }
 
@@ -243,7 +252,6 @@ ___helium_pull() {
     fi
 
     cd "$_src_dir" && quilt pop -a || true
-    ___helium_patches_op unmerge || true
 
     for dir in "$_root_dir" "$_main_repo"; do
         git -C "$dir" stash \
@@ -253,17 +261,12 @@ ___helium_pull() {
         || true
     done
 
-    ___helium_patches_op merge
+    ___helium_mount
     cd "$_src_dir" && quilt push -a --refresh
 }
 
-___helium_patches_op() {
-    python3 "$_main_repo/devutils/update_platform_patches.py" \
-        "$1" \
-        "$_root_dir/patches"
-}
-
 ___helium_quilt_push() {
+    ___helium_mount
     cd "$_src_dir" && quilt push -a --refresh
 }
 
@@ -280,16 +283,16 @@ __helium_menu() {
         pull) ___helium_pull;;
         sub|unsub) ___helium_substitution "$1";;
         namesub|nameunsub) ___helium_name_substitution "$1";;
-        merge) ___helium_patches_op merge;;
-        unmerge) ___helium_patches_op unmerge;;
         push) ___helium_quilt_push;;
         pop) ___helium_quilt_pop;;
+        mount) ___helium_mount;;
+        add) shift; ___helium_add "$@";;
         resources) helium_resources;;
         reset) ___helium_reset;;
         translate) helium_apply_translations;;
         wt) shift; ___helium_wt "$@";;
         *)
-            printf 'usage: he (setup | build | run | sub | unsub | namesub | nameunsub | merge | unmerge | push | pop | pull | reset | translate | wt)\n' >&2
+            printf 'usage: he (setup | build | run | sub | unsub | namesub | nameunsub | push | pop | mount | add | pull | reset | translate | wt)\n' >&2
             printf '\tsetup [-c] - sets up the dev environment, optionally cloning chromium\n' >&2
             printf '\tbuild - prepares a development build binary\n' >&2
             printf '\trun [args] - runs a development build of helium with dev data dir & ui devtools enabled\n' >&2
@@ -297,10 +300,11 @@ __helium_menu() {
             printf '\tunsub - undo google domain substitutions\n' >&2
             printf '\tnamesub - apply only name substitutions\n' >&2
             printf '\tnameunsub - undo name substitutions\n' >&2
-            printf '\tmerge - merges all patches\n' >&2
-            printf '\tunmerge - unmerges all patches\n' >&2
             printf '\tpush - applies all patches\n' >&2
             printf '\tpop - undoes all patches\n' >&2
+            printf '\tmount - links helium-chromium/chromium files into the source tree\n' >&2
+            printf '\tadd <path>... - moves new source tree files into helium-chromium/chromium,\n' >&2
+            printf '\t\tor creates them there with a license header\n' >&2
             printf '\tresources - copies helium resources (such as icons)\n' >&2
             printf '\tpull - undoes all patches, pulls, redoes all patches\n' >&2
             printf '\treset - nukes everything\n' >&2
