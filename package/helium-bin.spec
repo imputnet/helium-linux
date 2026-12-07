@@ -1,4 +1,4 @@
-%define version 0.22.7.1
+%define version 0.23.0.1
 %global debug_package %{nil}
 
 Name:    helium-bin
