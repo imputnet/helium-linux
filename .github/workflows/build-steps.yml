@@ -41,7 +41,7 @@ jobs:
           tags: chromium-builder:trixie-slim
           outputs: type=docker,dest=/tmp/chromium-builder.tar
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max,ignore-error=true
 
       - name: Upload Docker image
         uses: actions/upload-artifact@v4
