@@ -67,6 +67,8 @@ ___helium_setup() {
     cd "$_src_dir"
     quilt push -a --refresh
 
+    build_llvm
+
     gn_gen
 }
 
