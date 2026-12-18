@@ -71,6 +71,14 @@ fetch_sources() {
     touch "${stamp}"
 }
 
+build_llvm() {
+    local llvm_build_dir="${_build_dir}/build-llvm"
+    if [ ! -f "${_src_dir}/.llvm.stamp" ]; then
+        "${_main_repo}/utils/build_llvm.py" "${_src_dir}" "${llvm_build_dir}"
+        touch "${_src_dir}/.llvm.stamp"
+    fi
+}
+
 apply_patches() {
     if [ ! -f "${_src_dir}/.patched.stamp" ]; then
         "${_main_repo}/utils/prune_binaries.py" --keep-build-dependencies "${_src_dir}" "${_main_repo}/pruning.list"

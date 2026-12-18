@@ -15,6 +15,7 @@ fi
 if [ "$_prepare_only" = true ]; then
     fetch_sources false true
     apply_patches
+    build_llvm
     apply_domsub
     helium_substitution
     helium_apply_translations
