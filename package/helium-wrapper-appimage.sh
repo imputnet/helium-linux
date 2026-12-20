@@ -79,7 +79,7 @@ if needs_apparmor_bootstrap && has_apparmor_prereqs; then
         sudo_shim apparmor_parser -r "$AA_PROFILE_PATH" && \
         # We need to re-exec here, because otherwise the
         # AppArmor profile will not apply.
-        APPARMOR_BOOTSTRAPPED=1 exec "$APPIMAGE"
+        APPARMOR_BOOTSTRAPPED=1 exec "$APPIMAGE" "$@"
 fi
 
 "${HERE}"/opt/helium/helium "$@"
