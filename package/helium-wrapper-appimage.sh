@@ -57,13 +57,16 @@ has_apparmor_prereqs() {
     fi
 }
 
-print_apparmor_profile() {
-    APPIMAGE_ESC=$(echo "$APPIMAGE" | sed 's/"/\\"/g' | tr -d '\n')
+escape_apparmor_path() {
+    printf '%s' "$1" | tr -d '\n' | sed 's/[][{}*?"\\]/\\&/g'
+}
 
+print_apparmor_profile() {
     echo 'abi <abi/4.0>,'
     echo 'include <tunables/global>'
     echo
-    echo 'profile helium-appimage "'"$APPIMAGE_ESC"'" flags=(default_allow) {'
+    printf 'profile helium-appimage "%s" flags=(default_allow) {\n' \
+        "$(escape_apparmor_path "$APPIMAGE")"
     echo '  userns,'
     echo '  include if exists <local/helium-appimage>'
     echo '}'
