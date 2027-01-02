@@ -21,6 +21,17 @@ We offer builds for `x86_64/amd64` and `arm64/aarch64` platforms.
     sudo dnf install helium-bin
     ```
 
+### openSUSE Tumbleweed
+1. Add [Helium COPR](https://copr.fedorainfracloud.org/coprs/imput/helium/):
+    ```bash
+    sudo zypper ar https://copr.fedorainfracloud.org/coprs/imput/helium/repo/opensuse-tumbleweed/imput-helium-opensuse-tumbleweed.repo
+    ```
+
+1. Install Helium:
+    ```bash
+    sudo zypper install helium-bin
+    ```
+
 ### Debian/Ubuntu
 1. Add Helium's signing public key:
     ```bash
