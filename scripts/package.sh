@@ -90,6 +90,28 @@ done
 export APPIMAGETOOL_APP_NAME="Helium"
 export VERSION="$_version"
 
+_uruntime_arch="$_arch"
+if [ "$_uruntime_arch" = "arm64" ]; then
+    _uruntime_arch="aarch64"
+fi
+
+_uruntime_version="v0.8.5"
+_uruntime_file="$_build_dir/uruntime-appimage-squashfs-lite-${_uruntime_version}-${_uruntime_arch}"
+case "$_uruntime_arch" in
+    x86_64) _uruntime_sha256="95fcae18298788ee08e8fc29c4e33ac85dcd2b01fb631dda33d60b8ab8e5b4a5" ;;
+    aarch64) _uruntime_sha256="48dbb5d7ff4bdfdbfbfaf675e6ab21fa6646df693915c066a7443576967045e1" ;;
+    *) echo "unsupported architecture: $_arch" >&2; exit 1 ;;
+esac
+if [ ! -f "$_uruntime_file" ]; then
+    _uruntime_tmp="$_uruntime_file.tmp"
+    curl -fsSL -o "$_uruntime_tmp" \
+        "https://github.com/VHSgunzo/uruntime/releases/download/${_uruntime_version}/uruntime-appimage-squashfs-lite-${_uruntime_arch}"
+    echo "$_uruntime_sha256  $_uruntime_tmp" | sha256sum -c -
+    sed -i 's|URUNTIME_MOUNT=[0-9]|URUNTIME_MOUNT=0|' "$_uruntime_tmp"
+    chmod +x "$_uruntime_tmp"
+    mv -f "$_uruntime_tmp" "$_uruntime_file"
+fi
+
 # check whether CI GPG secrets are available
 if [[ -n "${GPG_PRIVATE_KEY:-}" && -n "${GPG_PASSPHRASE:-}" ]]; then
     echo "$GPG_PRIVATE_KEY" | gpg --batch --import --passphrase "$GPG_PASSPHRASE"
@@ -98,6 +120,7 @@ fi
 
 appimagetool \
     -u "$_update_info" \
+    --runtime-file "$_uruntime_file" \
     "$_app_dir" \
     "$_release_name.AppImage" "$@" &
 popd
